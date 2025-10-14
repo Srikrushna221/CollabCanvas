@@ -1,5 +1,5 @@
-export const CANVAS_WIDTH = 5000;
-export const CANVAS_HEIGHT = 5000;
+export const CANVAS_WIDTH = 2000;
+export const CANVAS_HEIGHT = 2000;
 
 export const RECTANGLE_WIDTH = 150;
 export const RECTANGLE_HEIGHT = 100;
