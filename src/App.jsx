@@ -4,6 +4,7 @@ import Login from './components/Auth/Login.jsx'
 import MainLayout from './components/Layout/MainLayout.jsx'
 import Toolbar from './components/UI/Toolbar.jsx'
 import Canvas from './components/Canvas/Canvas.jsx'
+import { useRef } from 'react'
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -13,9 +14,10 @@ function AppContent() {
   if (!user) {
     return <Login />;
   }
+  const canvasApiRef = useRef(null);
   return (
-    <MainLayout toolbar={<Toolbar />}>
-      <Canvas />
+    <MainLayout toolbar={<Toolbar onCreateRectangle={() => canvasApiRef.current?.createRectangle()} />}>
+      <Canvas onRegisterApi={(api) => { canvasApiRef.current = api; }} />
     </MainLayout>
   );
 }
