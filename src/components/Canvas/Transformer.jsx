@@ -20,8 +20,13 @@ export default function Transformer({ selectedNode }) {
     <KonvaTransformer
       ref={trRef}
       rotateEnabled={false}
-      enabledAnchors={[]}
-      anchorSize={6}
+      anchorSize={8}
+      boundBoxFunc={(oldBox, newBox) => {
+        const minSize = 20;
+        const width = Math.max(minSize, newBox.width);
+        const height = Math.max(minSize, newBox.height);
+        return { ...newBox, width, height };
+      }}
     />
   );
 }
