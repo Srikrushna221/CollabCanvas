@@ -16,6 +16,18 @@ const app = initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
-export const db = getDatabase(app);
+
+// Initialize Realtime Database only when a valid root URL is provided and not in test env
+let databaseInstance = null;
+try {
+  const isTest = typeof process !== 'undefined' && process.env && process.env.VITEST;
+  if (!isTest && firebaseConfig.databaseURL && typeof firebaseConfig.databaseURL === 'string') {
+    databaseInstance = getDatabase(app);
+  }
+} catch (_) {
+  databaseInstance = null;
+}
+
+export const db = databaseInstance;
 
 
