@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Stage, Layer, Rect, Line } from 'react-konva';
 import Rectangle from './Rectangle';
 import Transformer from './Transformer';
-import { RECTANGLE_WIDTH, RECTANGLE_HEIGHT } from '../../utils/constants';
+import { RECTANGLE_WIDTH, RECTANGLE_HEIGHT, ZOOM_MIN, ZOOM_MAX } from '../../utils/constants';
 import { useCanvas } from '../../hooks/useCanvas';
 import { CANVAS_WIDTH, CANVAS_HEIGHT, GRID_SIZE } from '../../utils/constants';
 
@@ -37,7 +37,8 @@ export default function Canvas({ onRegisterApi }) {
       y: (pointer.y - position.y) / oldScale,
     };
     const scaleBy = 1.1;
-    const newScale = e.evt.deltaY > 0 ? oldScale / scaleBy : oldScale * scaleBy;
+    const proposed = e.evt.deltaY > 0 ? oldScale / scaleBy : oldScale * scaleBy;
+    const newScale = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, proposed));
     handleZoom(newScale);
     const newPos = {
       x: pointer.x - mousePointTo.x * newScale,
@@ -56,6 +57,8 @@ export default function Canvas({ onRegisterApi }) {
       id: `${Date.now()}`,
       x: centerCanvasPoint.x - RECTANGLE_WIDTH / 2,
       y: centerCanvasPoint.y - RECTANGLE_HEIGHT / 2,
+      width: RECTANGLE_WIDTH,
+      height: RECTANGLE_HEIGHT,
     };
     setRectangles((prev) => [...prev, newRect]);
     setSelectedId(newRect.id);
@@ -64,6 +67,9 @@ export default function Canvas({ onRegisterApi }) {
   const onSelect = (id) => setSelectedId(id);
   const onDragEnd = (id, pos) => {
     setRectangles((prev) => prev.map((r) => (r.id === id ? { ...r, ...pos } : r)));
+  };
+  const onTransformEnd = (id, updates) => {
+    setRectangles((prev) => prev.map((r) => (r.id === id ? { ...r, ...updates } : r)));
   };
 
   useEffect(() => {
@@ -82,19 +88,27 @@ export default function Canvas({ onRegisterApi }) {
     selectedNodeRef.current = node || null;
   }, [selectedId, rectangles]);
 
+  const stageWidth = containerRef.current?.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 0);
+  const stageHeight = containerRef.current?.clientHeight || (typeof window !== 'undefined' ? window.innerHeight - 64 : 0);
+
   return (
-    <div ref={containerRef} className="w-full h-[calc(100vh-64px)] bg-gray-100 overflow-hidden">
+    <div
+      ref={containerRef}
+      className="w-full bg-gray-100 overflow-hidden"
+      style={{ height: 'calc(100vh - 64px)' }}
+    >
       {mounted && (
         <Stage
           ref={stageRef}
-          width={containerRef.current.clientWidth}
-          height={containerRef.current.clientHeight}
+          width={stageWidth}
+          height={stageHeight}
           scaleX={scale}
           scaleY={scale}
           x={position.x}
           y={position.y}
           draggable
           dragBoundFunc={dragBoundFunc}
+          onDragMove={(e) => handlePan(e.target.x(), e.target.y())}
           onDragEnd={(e) => handlePan(e.target.x(), e.target.y())}
           onWheel={onWheel}
           onMouseDown={(e) => {
@@ -120,8 +134,19 @@ export default function Canvas({ onRegisterApi }) {
           {/* Objects/UI layer */}
           <Layer>
             {rectangles.map((r) => (
-              <Rectangle key={r.id} id={r.id} x={r.x} y={r.y} isSelected={selectedId === r.id} onSelect={onSelect} onDragEnd={onDragEnd} />)
-            )}
+              <Rectangle
+                key={r.id}
+                id={r.id}
+                x={r.x}
+                y={r.y}
+                width={r.width}
+                height={r.height}
+                isSelected={selectedId === r.id}
+                onSelect={onSelect}
+                onDragEnd={onDragEnd}
+                onTransformEnd={onTransformEnd}
+              />
+            ))}
             {/* Transformer shows when selected */}
             <Transformer selectedNode={selectedNodeRef.current} />
           </Layer>
