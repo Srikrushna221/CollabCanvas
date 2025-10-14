@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Stage, Layer, Rect, Line } from 'react-konva';
 import Rectangle from './Rectangle';
 import Transformer from './Transformer';
-import { RECTANGLE_WIDTH, RECTANGLE_HEIGHT, ZOOM_MIN, ZOOM_MAX } from '../../utils/constants';
+import { RECTANGLE_WIDTH, RECTANGLE_HEIGHT } from '../../utils/constants';
 import { useCanvas } from '../../hooks/useCanvas';
 import { CANVAS_WIDTH, CANVAS_HEIGHT, GRID_SIZE } from '../../utils/constants';
 
 export default function Canvas({ onRegisterApi }) {
   const containerRef = useRef(null);
   const [mounted, setMounted] = useState(false);
-  const { scale, position, handlePan, handleZoom, setContainerDimensions, centerCanvas, screenToCanvas, setPosition, dragBoundFunc } = useCanvas();
+  const { scale, position, handlePan, setContainerDimensions, centerCanvas, screenToCanvas, dragBoundFunc } = useCanvas();
   const [rectangles, setRectangles] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const selectedNodeRef = useRef(null);
@@ -28,24 +28,6 @@ export default function Canvas({ onRegisterApi }) {
     return () => window.removeEventListener('resize', resize);
   }, [centerCanvas, setContainerDimensions]);
 
-  const onWheel = (e) => {
-    e.evt.preventDefault();
-    const oldScale = scale;
-    const pointer = stageRef.current.getPointerPosition();
-    const mousePointTo = {
-      x: (pointer.x - position.x) / oldScale,
-      y: (pointer.y - position.y) / oldScale,
-    };
-    const scaleBy = 1.1;
-    const proposed = e.evt.deltaY > 0 ? oldScale / scaleBy : oldScale * scaleBy;
-    const newScale = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, proposed));
-    handleZoom(newScale);
-    const newPos = {
-      x: pointer.x - mousePointTo.x * newScale,
-      y: pointer.y - mousePointTo.y * newScale,
-    };
-    setPosition(newPos);
-  };
 
   const createRectangle = () => {
     const centerScreen = {
@@ -110,7 +92,6 @@ export default function Canvas({ onRegisterApi }) {
           dragBoundFunc={dragBoundFunc}
           onDragMove={(e) => handlePan(e.target.x(), e.target.y())}
           onDragEnd={(e) => handlePan(e.target.x(), e.target.y())}
-          onWheel={onWheel}
           onMouseDown={(e) => {
             const clickedOnEmpty = e.target === e.target.getStage();
             if (clickedOnEmpty) setSelectedId(null);

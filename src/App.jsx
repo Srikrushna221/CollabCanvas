@@ -8,13 +8,15 @@ import { useRef } from 'react'
 
 function AppContent() {
   const { user, loading } = useAuth();
+  const canvasApiRef = useRef(null);
+  
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
   }
   if (!user) {
     return <Login />;
   }
-  const canvasApiRef = useRef(null);
+  
   return (
     <MainLayout toolbar={<Toolbar onCreateRectangle={() => canvasApiRef.current?.createRectangle()} />}>
       <Canvas onRegisterApi={(api) => { canvasApiRef.current = api; }} />
