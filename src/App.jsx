@@ -1,6 +1,9 @@
 import './App.css'
 import AuthProvider, { useAuth } from './components/Auth/AuthProvider.jsx'
 import Login from './components/Auth/Login.jsx'
+import MainLayout from './components/Layout/MainLayout.jsx'
+import Toolbar from './components/UI/Toolbar.jsx'
+import Canvas from './components/Canvas/Canvas.jsx'
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -11,9 +14,9 @@ function AppContent() {
     return <Login />;
   }
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <h1 className="text-xl">Welcome, {user.displayName || user.email}</h1>
-    </div>
+    <MainLayout toolbar={<Toolbar />}>
+      <Canvas />
+    </MainLayout>
   );
 }
 
