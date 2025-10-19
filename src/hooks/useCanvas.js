@@ -20,6 +20,12 @@ export function useCanvas() {
       }
       const workspaceWidth = CANVAS_WIDTH * scale;
       const workspaceHeight = CANVAS_HEIGHT * scale;
+      // If board is smaller than container, lock position to centered
+      if (workspaceWidth <= containerSize.width && workspaceHeight <= containerSize.height) {
+        const centerX = (containerSize.width - workspaceWidth) / 2;
+        const centerY = (containerSize.height - workspaceHeight) / 2;
+        return { x: centerX, y: centerY };
+      }
       const minX = Math.min(0, containerSize.width - workspaceWidth);
       const minY = Math.min(0, containerSize.height - workspaceHeight);
       const maxX = 0;
@@ -32,21 +38,41 @@ export function useCanvas() {
     [containerSize.height, containerSize.width, scale]
   );
 
-  const handleZoom = useCallback((nextScale) => {
-    setScale((current) => clampScale(nextScale));
-  }, [clampScale]);
+  const handleZoom = useCallback((nextScale, zoomCenterScreenX, zoomCenterScreenY) => {
+    setScale((currentScale) => {
+      const clamped = clampScale(nextScale);
+      const cx = typeof zoomCenterScreenX === 'number' ? zoomCenterScreenX : containerSize.width / 2;
+      const cy = typeof zoomCenterScreenY === 'number' ? zoomCenterScreenY : containerSize.height / 2;
+      setPosition((currentPos) => {
+        const canvasX = (cx - currentPos.x) / currentScale;
+        const canvasY = (cy - currentPos.y) / currentScale;
+        const newX = cx - canvasX * clamped;
+        const newY = cy - canvasY * clamped;
+        return clampPosition({ x: newX, y: newY });
+      });
+      return clamped;
+    });
+  }, [clampScale, clampPosition, containerSize.height, containerSize.width]);
+
+  const setZoomScale = useCallback((nextScale) => {
+    handleZoom(nextScale);
+  }, [handleZoom]);
 
   const handlePan = useCallback((x, y) => {
-    setPosition(clampPosition({ x, y }));
+    // avoid tiny jitter by rounding to half-pixels
+    const next = { x: Math.round(x * 2) / 2, y: Math.round(y * 2) / 2 };
+    setPosition(clampPosition(next));
   }, [clampPosition]);
 
   const centerCanvas = useCallback((width, height, desiredScale) => {
-    const s = clampScale(desiredScale ?? scale);
-    const centeredX = (width - CANVAS_WIDTH * s) / 2;
-    const centeredY = (height - CANVAS_HEIGHT * s) / 2;
-    setScale(s);
-    setPosition({ x: centeredX, y: centeredY });
-  }, [clampScale, scale]);
+    setScale((current) => {
+      const s = clampScale(desiredScale ?? current);
+      const centeredX = (width - CANVAS_WIDTH * s) / 2;
+      const centeredY = (height - CANVAS_HEIGHT * s) / 2;
+      setPosition({ x: centeredX, y: centeredY });
+      return s;
+    });
+  }, [clampScale]);
 
   const setContainerDimensions = useCallback((width, height) => {
     setContainerSize({ width, height });
@@ -71,6 +97,7 @@ export function useCanvas() {
     position,
     containerSize,
     handleZoom,
+    setZoomScale,
     handlePan,
     centerCanvas,
     setContainerDimensions,
